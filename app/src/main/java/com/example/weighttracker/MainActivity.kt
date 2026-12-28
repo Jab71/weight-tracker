@@ -129,21 +129,13 @@ class MainActivity : AppCompatActivity() {
                 setPadding(padding16, padding16, padding16, padding16)
             }
             val parts = line.split(" ").filter { it.isNotBlank() }
-            row.addView(noteTextView(parts.getOrElse(0) { line }))
-            if (parts.size >= 4) {
-                val timeParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                timeParams.marginStart = (12 * density).toInt()
-                row.addView(noteTextView(parts[1]), timeParams)
-            }
-            val weightText = if (parts.size >= 4) parts[2] + " " + parts[3] else line
-            val weightView = noteTextView(weightText).apply {
-                gravity = android.view.Gravity.END
+            val displayText = if (parts.size >= 4) {
+                parts[0] + " | " + parts[2] + " " + parts[3]
+            } else {
+                line
             }
             row.addView(
-                weightView,
+                noteTextView(displayText),
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             )
             val deleteButton = MaterialButton(this).apply {
