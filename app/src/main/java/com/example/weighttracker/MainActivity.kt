@@ -7,13 +7,13 @@ import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.weighttracker.databinding.ActivityMainBinding
 import com.example.weighttracker.databinding.DialogAddWeightBinding
 import android.widget.ImageButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -39,6 +39,7 @@ class MainActivity : AppCompatActivity() {
     private external fun nativeDeleteRecord(dir: String, index: Int): Boolean
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        DynamicColors.applyToActivityIfAvailable(this)
         enableEdgeToEdge()
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         super.onCreate(savedInstanceState)
@@ -54,6 +55,14 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnAddMain.setOnClickListener { showAddDialog() }
         loadNotes()
+    }
+
+    /** Цвет из тематического атрибута (следует системной палитре One UI / dynamic color). */
+    private fun themeColor(attr: Int): Int {
+        val styled = theme.obtainStyledAttributes(intArrayOf(attr))
+        val color = styled.getColor(0, 0)
+        styled.recycle()
+        return color
     }
 
     private fun showAddDialog() {
@@ -96,14 +105,14 @@ class MainActivity : AppCompatActivity() {
         records.forEachIndexed { index, line ->
             val card = MaterialCardView(this).apply {
                 setCardBackgroundColor(
-                    ContextCompat.getColor(this@MainActivity, R.color.surface)
+                    this@MainActivity.themeColor(com.google.android.material.R.attr.colorSurface)
                 )
                 cardElevation = 0f
                 useCompatPadding = false
                 radius = 12 * density
                 strokeWidth = (1 * density).toInt()
                 strokeColor =
-                    ContextCompat.getColor(this@MainActivity, R.color.outline)
+                    this@MainActivity.themeColor(com.google.android.material.R.attr.colorOutline)
             }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -116,7 +125,7 @@ class MainActivity : AppCompatActivity() {
                     this@MainActivity,
                     com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
                 )
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
+                setTextColor(this@MainActivity.themeColor(com.google.android.material.R.attr.colorOnSurface))
             }
             row.addView(
                 item,
