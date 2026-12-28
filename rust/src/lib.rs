@@ -57,6 +57,39 @@ pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_native
     }
 }
 
+/// Удаляет запись по индексу (порядок как в weights.txt без пустых строк).
+/// Возвращает JNI_TRUE при успешной перезаписи файла, иначе JNI_FALSE.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_nativeDeleteRecord(
+    mut env: JNIEnv,
+    _this: JObject,
+    dir: JString,
+    index: sys::jint,
+) -> sys::jboolean {
+    let dir = match to_string(&mut env, &dir) {
+        Some(d) => d,
+        None => return sys::JNI_FALSE,
+    };
+    let path = records_path(&dir);
+    let content = match std::fs::read_to_string(&path) {
+        Ok(c) => c,
+        Err(_) => return sys::JNI_FALSE,
+    };
+    let mut lines: Vec<&str> = content.lines().filter(|l| !l.trim().is_empty()).collect();
+    if index < 0 || index as usize >= lines.len() {
+        return sys::JNI_FALSE;
+    }
+    lines.remove(index as usize);
+    let mut out = lines.join("\n");
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    match std::fs::write(&path, out) {
+        Ok(()) => sys::JNI_TRUE,
+        Err(_) => sys::JNI_FALSE,
+    }
+}
+
 /// Читает все записи из weights.txt; если файла нет — пустую строку.
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_nativeLoadRecords(

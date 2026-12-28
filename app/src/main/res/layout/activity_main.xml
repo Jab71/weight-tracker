@@ -24,9 +24,10 @@
                     android:id="@+id/btnAddMain"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="40dp"
-                    android:minWidth="64dp"
-                    android:text="+" />
+                    android:minHeight="56dp"
+                    android:minWidth="88dp"
+                    android:text="+"
+                    android:textSize="28sp" />
 
             </LinearLayout>
 

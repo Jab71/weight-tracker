@@ -2,6 +2,7 @@ package com.example.weighttracker
 
 import android.os.Bundle
 import android.widget.LinearLayout
+import android.view.animation.AnimationUtils
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -11,6 +12,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.weighttracker.databinding.ActivityMainBinding
 import com.example.weighttracker.databinding.DialogAddWeightBinding
+import android.widget.ImageButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.text.SimpleDateFormat
@@ -33,9 +35,12 @@ class MainActivity : AppCompatActivity() {
     /** Все записи одной строкой (записи разделены \n), пустая строка если файла ещё нет. */
     private external fun nativeLoadRecords(dir: String): String?
 
+    /** Удаляет запись по индексу в файле на стороне Rust. */
+    private external fun nativeDeleteRecord(dir: String, index: Int): Boolean
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -87,37 +92,57 @@ class MainActivity : AppCompatActivity() {
         val content = nativeLoadRecords(filesDir.absolutePath).orEmpty()
         val density = resources.displayMetrics.density
         val padding16 = (16 * density).toInt()
-        content.lineSequence()
-            .filter { it.isNotBlank() }
-            .forEach { line ->
-                val card = MaterialCardView(this).apply {
-                    setCardBackgroundColor(
-                        ContextCompat.getColor(this@MainActivity, R.color.surface)
-                    )
-                    cardElevation = 0f
-                    useCompatPadding = false
-                    radius = 12 * density
-                    strokeWidth = (1 * density).toInt()
-                    strokeColor =
-                        ContextCompat.getColor(this@MainActivity, R.color.outline)
-                }
-                val item = TextView(this).apply {
-                    text = line
-                    setTextAppearance(
-                        this@MainActivity,
-                        com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
-                    )
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
-                    setPadding(padding16, padding16, padding16, padding16)
-                }
-                card.addView(item)
-                val params = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
+        val records = content.lineSequence().filter { it.isNotBlank() }.toList()
+        records.forEachIndexed { index, line ->
+            val card = MaterialCardView(this).apply {
+                setCardBackgroundColor(
+                    ContextCompat.getColor(this@MainActivity, R.color.surface)
                 )
-                params.bottomMargin = padding16
-                binding.notesContainer.addView(card, params)
+                cardElevation = 0f
+                useCompatPadding = false
+                radius = 12 * density
+                strokeWidth = (1 * density).toInt()
+                strokeColor =
+                    ContextCompat.getColor(this@MainActivity, R.color.outline)
             }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(padding16, padding16, padding16, padding16)
+            }
+            val item = TextView(this).apply {
+                text = line
+                setTextAppearance(
+                    this@MainActivity,
+                    com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
+                )
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
+            }
+            row.addView(
+                item,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            )
+            val deleteButton = ImageButton(this).apply {
+                setImageResource(android.R.drawable.ic_menu_delete)
+                contentDescription = "Удалить"
+                setOnClickListener {
+                    if (nativeDeleteRecord(this@MainActivity.filesDir.absolutePath, index)) {
+                        loadNotes()
+                    }
+                }
+            }
+            row.addView(deleteButton)
+            card.addView(row)
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            params.bottomMargin = padding16
+            binding.notesContainer.addView(card, params)
+        }
+        binding.notesContainer.layoutAnimation =
+            AnimationUtils.loadLayoutAnimation(this, R.anim.layout_animation_fade_slide)
+        binding.notesContainer.scheduleLayoutAnimation()
     }
 
     companion object {
