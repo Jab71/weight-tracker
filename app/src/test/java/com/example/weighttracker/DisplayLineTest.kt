@@ -34,4 +34,17 @@ class DisplayLineTest {
         assertEquals("weird", displayLine("weird"))
         assertEquals("", displayLine(""))
     }
+
+    @Test
+    fun normalizeWeightAcceptsCommaDecimal() {
+        assertEquals("82.5", normalizeWeight("82,5"))
+        assertEquals("90", normalizeWeight(" 90 "))
+        assertEquals("82.5", normalizeWeight("82.5"))
+    }
+
+    @Test
+    fun normalizeWeightKeepsGarbageForRustRejection() {
+        assertEquals("abc", normalizeWeight("abc"))
+        assertEquals("", normalizeWeight("   "))
+    }
 }

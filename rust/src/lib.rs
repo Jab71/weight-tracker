@@ -220,6 +220,36 @@ mod tests {
     }
 
     #[test]
+    fn remove_record_whitespace_only_file_has_no_records() {
+        assert_eq!(remove_record("  \n\t\n", 0), None);
+    }
+
+    #[test]
+    fn remove_record_keeps_other_lines_verbatim() {
+        let content = "29.12.2026 14:05:09 90 kg\n01.01.2026 08:00:00 82.5 lb\n";
+        assert_eq!(
+            remove_record(content, 0),
+            Some("01.01.2026 08:00:00 82.5 lb\n".to_string())
+        );
+    }
+
+    #[test]
+    fn format_record_pounds_roundtrip_through_remove() {
+        let first = format_record("01.01.2026", "08:00:00", "82.5", "lb");
+        let second = format_record("02.01.2026", "09:00:00", "83", "lb");
+        let two = format!("{}{}", first, second);
+        assert_eq!(remove_record(&two, 0), Some(second));
+    }
+
+    #[test]
+    fn weight_never_injects_extra_fields() {
+        assert!(!is_valid_weight("90 kg\nfake"));
+        assert!(is_valid_weight("90\n"));
+        let line = format_record("01.01.2026", "08:00:00", "90\n", "kg");
+        assert_eq!(line, "01.01.2026 08:00:00 90 kg\n");
+    }
+
+    #[test]
     fn atomic_write_creates_and_overwrites() {
         let path = std::env::temp_dir().join(format!(
             "weighttracker-test-{}-{}.txt",

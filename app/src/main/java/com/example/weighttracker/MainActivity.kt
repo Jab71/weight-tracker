@@ -27,9 +27,13 @@ internal fun displayLine(line: String): String {
     return if (parts.size >= 4) parts[0] + " | " + parts[2] + " " + parts[3] else line
 }
 
+/** Приводит ввод веса к формату с точкой (русская клавиатура ставит запятую). */
+internal fun normalizeWeight(raw: String): String = raw.trim().replace(',', '.')
+
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private var addDialog: androidx.appcompat.app.AlertDialog? = null
 
     /** Запись веса в файл на стороне Rust. Возвращает false при невалидном весе. */
     private external fun nativeAddRecord(
@@ -74,6 +78,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAddDialog() {
+        if (isFinishing || isDestroyed || addDialog?.isShowing() == true) return
         val dialogBinding = DialogAddWeightBinding.inflate(layoutInflater)
         val now = Date()
         val date = SimpleDateFormat("dd.MM.yyyy", Locale.US).format(now)
@@ -84,10 +89,11 @@ class MainActivity : AppCompatActivity() {
         val dialog = MaterialAlertDialogBuilder(this)
             .setView(dialogBinding.root)
             .create()
+        addDialog = dialog
 
         dialogBinding.btnSave.setOnClickListener {
             dialogBinding.btnSave.isEnabled = false
-            val weight = dialogBinding.inputWeight.text?.toString()?.trim().orEmpty()
+            val weight = normalizeWeight(dialogBinding.inputWeight.text?.toString().orEmpty())
             val unit =
                 if (dialogBinding.unitToggle.checkedButtonId == R.id.unitLbs) "lb" else "kg"
             val saved = weight.isNotEmpty() && nativeAddRecord(
