@@ -11,7 +11,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.weighttracker.databinding.ActivityMainBinding
 import com.example.weighttracker.databinding.DialogAddWeightBinding
-import android.widget.ImageButton
+import android.graphics.Typeface
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -105,14 +106,11 @@ class MainActivity : AppCompatActivity() {
         records.forEachIndexed { index, line ->
             val card = MaterialCardView(this).apply {
                 setCardBackgroundColor(
-                    this@MainActivity.themeColor(com.google.android.material.R.attr.colorSurface)
+                    this@MainActivity.themeColor(com.google.android.material.R.attr.colorPrimary)
                 )
                 cardElevation = 0f
                 useCompatPadding = false
                 radius = 12 * density
-                strokeWidth = (1 * density).toInt()
-                strokeColor =
-                    this@MainActivity.themeColor(com.google.android.material.R.attr.colorOutline)
             }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -125,15 +123,17 @@ class MainActivity : AppCompatActivity() {
                     this@MainActivity,
                     com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
                 )
-                setTextColor(this@MainActivity.themeColor(com.google.android.material.R.attr.colorOnSurface))
+                setTextColor(this@MainActivity.themeColor(com.google.android.material.R.attr.colorOnPrimary))
+                textSize = 20f
+                typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
             }
             row.addView(
                 item,
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             )
-            val deleteButton = ImageButton(this).apply {
-                setImageResource(android.R.drawable.ic_menu_delete)
-                contentDescription = "Удалить"
+            val deleteButton = MaterialButton(this).apply {
+                text = "×"
+                textSize = 20f
                 setOnClickListener {
                     if (nativeDeleteRecord(this@MainActivity.filesDir.absolutePath, index)) {
                         loadNotes()
