@@ -17,6 +17,8 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.shape.RelativeCornerSize
+import com.google.android.material.shape.ShapeAppearanceModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -136,7 +138,9 @@ class MainActivity : AppCompatActivity() {
                 )
                 cardElevation = 0f
                 useCompatPadding = false
-                radius = 12 * density
+                shapeAppearanceModel = ShapeAppearanceModel.builder()
+                    .setAllCornerSizes(RelativeCornerSize(0.5f))
+                    .build()
             }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
