@@ -43,18 +43,26 @@
 
     </androidx.core.widget.NestedScrollView>
 
-    <com.google.android.material.imageview.ShapeableImageView
-        android:id="@+id/imgBottom"
-        android:layout_width="96dp"
-        android:layout_height="96dp"
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="104dp"
+        android:layout_height="104dp"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="16dp"
-        android:contentDescription="Фото"
-        android:scaleType="centerCrop"
-        android:src="@android:drawable/ic_menu_gallery"
-        app:shapeAppearanceOverlay="@style/ShapeAppearance.CircleImage"
-        app:strokeColor="?attr/colorOutline"
-        app:strokeWidth="1dp"
-        xmlns:app="http://schemas.android.com/apk/res-auto" />
+        app:cardBackgroundColor="?attr/colorSurfaceVariant"
+        app:cardCornerRadius="52dp"
+        app:cardElevation="0dp"
+        app:strokeColor="?attr/colorPrimary"
+        app:strokeWidth="4dp"
+        xmlns:app="http://schemas.android.com/apk/res-auto">
+
+        <ImageView
+            android:id="@+id/imgBottom"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Фото"
+            android:scaleType="centerCrop"
+            android:src="@drawable/wt_bottom" />
+
+    </com.google.android.material.card.MaterialCardView>
 
 </FrameLayout>
