@@ -11,6 +11,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.weighttracker.databinding.ActivityMainBinding
 import com.example.weighttracker.databinding.DialogAddWeightBinding
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -65,7 +66,7 @@ class MainActivity : AppCompatActivity() {
         dialogBinding.btnSave.setOnClickListener {
             val weight = dialogBinding.inputWeight.text?.toString()?.trim().orEmpty()
             val unit =
-                if (dialogBinding.unitToggle.checkedButtonId == R.id.unitLbs) "фунты" else "кг"
+                if (dialogBinding.unitToggle.checkedButtonId == R.id.unitLbs) "lb" else "kg"
             val saved = weight.isNotEmpty() && nativeAddRecord(
                 filesDir.absolutePath, date, time, weight, unit
             )
@@ -85,20 +86,37 @@ class MainActivity : AppCompatActivity() {
         binding.notesContainer.removeAllViews()
         val content = nativeLoadRecords(filesDir.absolutePath).orEmpty()
         val density = resources.displayMetrics.density
+        val padding16 = (16 * density).toInt()
         content.lineSequence()
             .filter { it.isNotBlank() }
             .forEach { line ->
+                val card = MaterialCardView(this).apply {
+                    setCardBackgroundColor(
+                        ContextCompat.getColor(this@MainActivity, R.color.surface)
+                    )
+                    cardElevation = 0f
+                    useCompatPadding = false
+                    radius = 12 * density
+                    strokeWidth = (1 * density).toInt()
+                    strokeColor =
+                        ContextCompat.getColor(this@MainActivity, R.color.outline)
+                }
                 val item = TextView(this).apply {
                     text = line
-                    textSize = 16f
+                    setTextAppearance(
+                        this@MainActivity,
+                        com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
+                    )
                     setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
-                    setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
+                    setPadding(padding16, padding16, padding16, padding16)
                 }
+                card.addView(item)
                 val params = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                binding.notesContainer.addView(item, params)
+                params.bottomMargin = padding16
+                binding.notesContainer.addView(card, params)
             }
     }
 
