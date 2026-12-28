@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.TextViewCompat
 import com.example.weighttracker.databinding.ActivityMainBinding
 import com.example.weighttracker.databinding.DialogAddWeightBinding
 import android.graphics.Typeface
@@ -19,6 +20,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+/** Строка поля заметки: дата и вес с единицей, без точного времени. */
+internal fun displayLine(line: String): String {
+    val parts = line.split(" ").filter { it.isNotBlank() }
+    return if (parts.size >= 4) parts[0] + " | " + parts[2] + " " + parts[3] else line
+}
 
 class MainActivity : AppCompatActivity() {
 
@@ -71,7 +78,7 @@ class MainActivity : AppCompatActivity() {
         val now = Date()
         val date = SimpleDateFormat("dd.MM.yyyy", Locale.US).format(now)
         val time = SimpleDateFormat("HH:mm:ss", Locale.US).format(now)
-        dialogBinding.txtDateTime.text = "$date  $time"
+        dialogBinding.txtDateTime.text = getString(R.string.datetime_format, date, time)
         dialogBinding.unitToggle.check(R.id.unitKg)
 
         val dialog = MaterialAlertDialogBuilder(this)
@@ -79,6 +86,7 @@ class MainActivity : AppCompatActivity() {
             .create()
 
         dialogBinding.btnSave.setOnClickListener {
+            dialogBinding.btnSave.isEnabled = false
             val weight = dialogBinding.inputWeight.text?.toString()?.trim().orEmpty()
             val unit =
                 if (dialogBinding.unitToggle.checkedButtonId == R.id.unitLbs) "lb" else "kg"
@@ -89,7 +97,8 @@ class MainActivity : AppCompatActivity() {
                 dialog.dismiss()
                 loadNotes()
             } else {
-                dialogBinding.inputLayout.error = "Введите вес"
+                dialogBinding.btnSave.isEnabled = true
+                dialogBinding.inputLayout.error = getString(R.string.enter_weight)
             }
         }
 
@@ -99,8 +108,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun noteTextView(value: String): TextView = TextView(this).apply {
         text = value
-        setTextAppearance(
-            this@MainActivity,
+        TextViewCompat.setTextAppearance(
+            this,
             com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
         )
         setTextColor(this@MainActivity.themeColor(com.google.android.material.R.attr.colorOnPrimary))
@@ -128,18 +137,13 @@ class MainActivity : AppCompatActivity() {
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(padding16, padding16, padding16, padding16)
             }
-            val parts = line.split(" ").filter { it.isNotBlank() }
-            val displayText = if (parts.size >= 4) {
-                parts[0] + " | " + parts[2] + " " + parts[3]
-            } else {
-                line
-            }
             row.addView(
-                noteTextView(displayText),
+                noteTextView(displayLine(line)),
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             )
             val deleteButton = MaterialButton(this).apply {
                 text = "×"
+                contentDescription = this@MainActivity.getString(R.string.delete_note)
                 textSize = 20f
                 setOnClickListener {
                     if (nativeDeleteRecord(this@MainActivity.filesDir.absolutePath, index)) {

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:layout_height="match_parent">
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -27,7 +26,8 @@
                     android:layout_height="wrap_content"
                     android:minHeight="56dp"
                     android:minWidth="88dp"
-                    android:text="+"
+                    android:text="@string/add_button"
+                    android:contentDescription="@string/add_note"
                     android:textSize="28sp" />
 
             </LinearLayout>
@@ -59,9 +59,9 @@
             android:id="@+id/imgBottom"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:contentDescription="Фото"
+            android:contentDescription="@string/photo_desc"
             android:scaleType="centerCrop"
-            android:src="@drawable/wt_bottom" />
+            android:src="@android:drawable/ic_menu_gallery" />
 
     </com.google.android.material.card.MaterialCardView>
 

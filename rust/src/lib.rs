@@ -3,7 +3,7 @@ use jni::sys;
 use jni::JNIEnv;
 use std::fs::OpenOptions;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn to_string(env: &mut JNIEnv, value: &JString) -> Option<String> {
     env.get_string(value)
@@ -15,8 +15,57 @@ fn records_path(dir: &str) -> PathBuf {
     PathBuf::from(dir).join("weights.txt")
 }
 
+fn is_valid_weight(weight: &str) -> bool {
+    matches!(weight.trim().parse::<f64>(), Ok(v) if v.is_finite() && v > 0.0)
+}
+
+fn format_record(date: &str, time: &str, weight: &str, unit: &str) -> String {
+    format!("{} {} {} {}\n", date, time, weight.trim(), unit)
+}
+
+/// Удаляет запись по индексу из содержимого файла (порядок без пустых строк).
+/// None, если индекс вне диапазона.
+fn remove_record(content: &str, index: usize) -> Option<String> {
+    let mut lines: Vec<&str> = content.lines().filter(|l| !l.trim().is_empty()).collect();
+    if index >= lines.len() {
+        return None;
+    }
+    lines.remove(index);
+    let mut out = lines.join("\n");
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    Some(out)
+}
+
+/// Пишет файл через временный файл и rename, чтобы сбой посреди записи
+/// не затирал исходные данные. На Windows rename поверх файла не работает,
+/// поэтому там сначала удаляем цель.
+fn write_file_atomic(path: &Path, content: &str) -> bool {
+    let tmp = path.with_extension("txt.tmp");
+    if std::fs::write(&tmp, content).is_err() {
+        return false;
+    }
+    match std::fs::rename(&tmp, path) {
+        Ok(()) => true,
+        Err(_) => {
+            let _ = std::fs::remove_file(path);
+            match std::fs::rename(&tmp, path) {
+                Ok(()) => true,
+                Err(_) => {
+                    let _ = std::fs::remove_file(&tmp);
+                    false
+                }
+            }
+        }
+    }
+}
+
 /// Добавляет запись веса в файл weights.txt в каталоге приложения.
 /// Возвращает JNI_TRUE при успешной записи, иначе JNI_FALSE.
+///
+/// # Safety
+/// Вызывается только виртуальной машиной JNI с валидными ссылками на строки.
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_nativeAddRecord(
     mut env: JNIEnv,
@@ -37,12 +86,10 @@ pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_native
         (Some(d), Some(da), Some(t), Some(w), Some(u)) => (d, da, t, w, u),
         _ => return sys::JNI_FALSE,
     };
-    let parsed: f64 = match weight.trim().parse::<f64>() {
-        Ok(v) if v.is_finite() && v > 0.0 => v,
-        _ => return sys::JNI_FALSE,
-    };
-    let _ = parsed;
-    let line = format!("{} {} {} {}\n", date, time, weight.trim(), unit);
+    if !is_valid_weight(&weight) {
+        return sys::JNI_FALSE;
+    }
+    let line = format_record(&date, &time, &weight, &unit);
     let mut file = match OpenOptions::new()
         .create(true)
         .append(true)
@@ -59,6 +106,9 @@ pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_native
 
 /// Удаляет запись по индексу (порядок как в weights.txt без пустых строк).
 /// Возвращает JNI_TRUE при успешной перезаписи файла, иначе JNI_FALSE.
+///
+/// # Safety
+/// Вызывается только виртуальной машиной JNI с валидными ссылками на строки.
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_nativeDeleteRecord(
     mut env: JNIEnv,
@@ -75,22 +125,25 @@ pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_native
         Ok(c) => c,
         Err(_) => return sys::JNI_FALSE,
     };
-    let mut lines: Vec<&str> = content.lines().filter(|l| !l.trim().is_empty()).collect();
-    if index < 0 || index as usize >= lines.len() {
+    if index < 0 {
         return sys::JNI_FALSE;
     }
-    lines.remove(index as usize);
-    let mut out = lines.join("\n");
-    if !out.is_empty() {
-        out.push('\n');
-    }
-    match std::fs::write(&path, out) {
-        Ok(()) => sys::JNI_TRUE,
-        Err(_) => sys::JNI_FALSE,
+    let out = match remove_record(&content, index as usize) {
+        Some(o) => o,
+        None => return sys::JNI_FALSE,
+    };
+    if write_file_atomic(&path, &out) {
+        sys::JNI_TRUE
+    } else {
+        sys::JNI_FALSE
     }
 }
 
 /// Читает все записи из weights.txt; если файла нет — пустую строку.
+/// Битый UTF-8 читается с заменой символов, а не как пустой файл.
+///
+/// # Safety
+/// Вызывается только виртуальной машиной JNI с валидными ссылками на строки.
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_nativeLoadRecords(
     mut env: JNIEnv,
@@ -101,9 +154,91 @@ pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_native
         Some(d) => d,
         None => return std::ptr::null_mut(),
     };
-    let content = std::fs::read_to_string(records_path(&dir)).unwrap_or_default();
+    let content = match std::fs::read(records_path(&dir)) {
+        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        Err(_) => String::new(),
+    };
     match env.new_string(content) {
         Ok(s) => s.into_raw(),
         Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn valid_weight_accepts_positive_numbers() {
+        assert!(is_valid_weight("90"));
+        assert!(is_valid_weight("82.5"));
+        assert!(is_valid_weight(" 90 "));
+        assert!(is_valid_weight("1e2"));
+    }
+
+    #[test]
+    fn valid_weight_rejects_bad_values() {
+        assert!(!is_valid_weight("0"));
+        assert!(!is_valid_weight("-1"));
+        assert!(!is_valid_weight("NaN"));
+        assert!(!is_valid_weight("inf"));
+        assert!(!is_valid_weight("abc"));
+        assert!(!is_valid_weight(""));
+        assert!(!is_valid_weight("5,5"));
+    }
+
+    #[test]
+    fn format_record_matches_storage_format() {
+        assert_eq!(
+            format_record("29.12.2026", "14:05:09", " 90 ", "kg"),
+            "29.12.2026 14:05:09 90 kg\n"
+        );
+    }
+
+    #[test]
+    fn remove_record_middle_first_and_last() {
+        let content = "a\nb\nc\n";
+        assert_eq!(remove_record(content, 1), Some("a\nc\n".to_string()));
+        assert_eq!(remove_record(content, 0), Some("b\nc\n".to_string()));
+        assert_eq!(remove_record(content, 2), Some("a\nb\n".to_string()));
+    }
+
+    #[test]
+    fn remove_record_only_line_gives_empty() {
+        assert_eq!(remove_record("a\n", 0), Some(String::new()));
+    }
+
+    #[test]
+    fn remove_record_out_of_range_is_none() {
+        assert_eq!(remove_record("a\n", 1), None);
+        assert_eq!(remove_record("", 0), None);
+    }
+
+    #[test]
+    fn remove_record_ignores_blank_lines_in_indexing() {
+        assert_eq!(remove_record("a\n\n  \nb\n", 1), Some("a\n".to_string()));
+    }
+
+    #[test]
+    fn atomic_write_creates_and_overwrites() {
+        let path = std::env::temp_dir().join(format!(
+            "weighttracker-test-{}-{}.txt",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        assert!(write_file_atomic(&path, "one\n"));
+        assert_eq!(
+            std::fs::read_to_string(&path).ok(),
+            Some("one\n".to_string())
+        );
+        assert!(write_file_atomic(&path, "two\n"));
+        assert_eq!(
+            std::fs::read_to_string(&path).ok(),
+            Some("two\n".to_string())
+        );
+        let _ = std::fs::remove_file(&path);
     }
 }
