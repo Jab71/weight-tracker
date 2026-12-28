@@ -97,6 +97,17 @@ class MainActivity : AppCompatActivity() {
         dialogBinding.inputWeight.requestFocus()
     }
 
+    private fun noteTextView(value: String): TextView = TextView(this).apply {
+        text = value
+        setTextAppearance(
+            this@MainActivity,
+            com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
+        )
+        setTextColor(this@MainActivity.themeColor(com.google.android.material.R.attr.colorOnPrimary))
+        textSize = 20f
+        typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+    }
+
     private fun loadNotes() {
         binding.notesContainer.removeAllViews()
         val content = nativeLoadRecords(filesDir.absolutePath).orEmpty()
@@ -117,18 +128,22 @@ class MainActivity : AppCompatActivity() {
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(padding16, padding16, padding16, padding16)
             }
-            val item = TextView(this).apply {
-                text = line
-                setTextAppearance(
-                    this@MainActivity,
-                    com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
+            val parts = line.split(" ").filter { it.isNotBlank() }
+            row.addView(noteTextView(parts.getOrElse(0) { line }))
+            if (parts.size >= 4) {
+                val timeParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                setTextColor(this@MainActivity.themeColor(com.google.android.material.R.attr.colorOnPrimary))
-                textSize = 20f
-                typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+                timeParams.marginStart = (12 * density).toInt()
+                row.addView(noteTextView(parts[1]), timeParams)
+            }
+            val weightText = if (parts.size >= 4) parts[2] + " " + parts[3] else line
+            val weightView = noteTextView(weightText).apply {
+                gravity = android.view.Gravity.END
             }
             row.addView(
-                item,
+                weightView,
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             )
             val deleteButton = MaterialButton(this).apply {
