@@ -38,6 +38,25 @@ fn remove_record(content: &str, index: usize) -> Option<String> {
     Some(out)
 }
 
+/// Заменяет запись по индексу из содержимого файла на новую строку.
+/// None, если индекс вне диапазона.
+fn replace_record(content: &str, index: usize, new_line: &str) -> Option<String> {
+    let mut lines: Vec<String> = content
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| l.to_string())
+        .collect();
+    if index >= lines.len() {
+        return None;
+    }
+    lines[index] = new_line.trim_end_matches(['\n', '\r']).to_string();
+    let mut out = lines.join("\n");
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    Some(out)
+}
+
 /// Пишет файл через временный файл и rename, чтобы сбой посреди записи
 /// не затирал исходные данные. На Windows rename поверх файла не работает,
 /// поэтому там сначала удаляем цель.
@@ -129,6 +148,52 @@ pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_native
         return sys::JNI_FALSE;
     }
     let out = match remove_record(&content, index as usize) {
+        Some(o) => o,
+        None => return sys::JNI_FALSE,
+    };
+    if write_file_atomic(&path, &out) {
+        sys::JNI_TRUE
+    } else {
+        sys::JNI_FALSE
+    }
+}
+
+/// Заменяет запись по индексу на новую (дата и время передаются вызывающим).
+/// Возвращает JNI_TRUE при успешной перезаписи файла, иначе JNI_FALSE.
+///
+/// # Safety
+/// Вызывается только виртуальной машиной JNI с валидными ссылками на строки.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_example_weighttracker_MainActivity_nativeUpdateRecord(
+    mut env: JNIEnv,
+    _this: JObject,
+    dir: JString,
+    index: sys::jint,
+    date: JString,
+    time: JString,
+    weight: JString,
+    unit: JString,
+) -> sys::jboolean {
+    let (dir, date, time, weight, unit) = match (
+        to_string(&mut env, &dir),
+        to_string(&mut env, &date),
+        to_string(&mut env, &time),
+        to_string(&mut env, &weight),
+        to_string(&mut env, &unit),
+    ) {
+        (Some(d), Some(da), Some(t), Some(w), Some(u)) => (d, da, t, w, u),
+        _ => return sys::JNI_FALSE,
+    };
+    if !is_valid_weight(&weight) || index < 0 {
+        return sys::JNI_FALSE;
+    }
+    let path = records_path(&dir);
+    let content = match std::fs::read_to_string(&path) {
+        Ok(c) => c,
+        Err(_) => return sys::JNI_FALSE,
+    };
+    let new_line = format_record(&date, &time, &weight, &unit);
+    let out = match replace_record(&content, index as usize, &new_line) {
         Some(o) => o,
         None => return sys::JNI_FALSE,
     };
@@ -247,6 +312,33 @@ mod tests {
         assert!(is_valid_weight("90\n"));
         let line = format_record("01.01.2026", "08:00:00", "90\n", "kg");
         assert_eq!(line, "01.01.2026 08:00:00 90 kg\n");
+    }
+
+    #[test]
+    fn replace_record_middle_keeps_others() {
+        let content = "a\nb\nc\n";
+        assert_eq!(
+            replace_record(content, 1, "B\n"),
+            Some("a\nB\nc\n".to_string())
+        );
+        assert_eq!(
+            replace_record(content, 0, "A"),
+            Some("A\nb\nc\n".to_string())
+        );
+    }
+
+    #[test]
+    fn replace_record_out_of_range_is_none() {
+        assert_eq!(replace_record("a\n", 1, "x\n"), None);
+        assert_eq!(replace_record("", 0, "x\n"), None);
+    }
+
+    #[test]
+    fn replace_record_ignores_blank_lines_in_indexing() {
+        assert_eq!(
+            replace_record("a\n\nb\n", 1, "B\n"),
+            Some("a\nB\n".to_string())
+        );
     }
 
     #[test]
