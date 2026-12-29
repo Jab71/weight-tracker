@@ -1,5 +1,7 @@
 package com.example.weighttracker
 
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.LinearLayout
 import android.view.animation.AnimationUtils
@@ -120,7 +122,11 @@ class MainActivity : AppCompatActivity() {
             this,
             com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
         )
-        setTextColor(this@MainActivity.themeColor(com.google.android.material.R.attr.colorOnPrimary))
+        setTextColor(
+            this@MainActivity.themeColor(
+                com.google.android.material.R.attr.colorOnPrimaryContainer
+            )
+        )
         textSize = 20f
         typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
     }
@@ -134,10 +140,15 @@ class MainActivity : AppCompatActivity() {
         records.forEachIndexed { index, line ->
             val card = MaterialCardView(this).apply {
                 setCardBackgroundColor(
-                    this@MainActivity.themeColor(com.google.android.material.R.attr.colorPrimary)
+                    this@MainActivity.themeColor(
+                        com.google.android.material.R.attr.colorPrimaryContainer
+                    )
                 )
                 cardElevation = 0f
                 useCompatPadding = false
+                strokeWidth = density.toInt()
+                strokeColor =
+                    this@MainActivity.themeColor(com.google.android.material.R.attr.colorOutline)
                 shapeAppearanceModel = ShapeAppearanceModel.builder()
                     .setAllCornerSizes(RelativeCornerSize(0.5f))
                     .build()
@@ -155,6 +166,16 @@ class MainActivity : AppCompatActivity() {
                 text = "×"
                 contentDescription = this@MainActivity.getString(R.string.delete_note)
                 textSize = 20f
+                setTextColor(
+                    this@MainActivity.themeColor(
+                        com.google.android.material.R.attr.colorOnPrimaryContainer
+                    )
+                )
+                backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+                insetTop = 0
+                insetBottom = 0
+                minimumWidth = 0
+                minimumHeight = 0
                 setOnClickListener {
                     if (nativeDeleteRecord(this@MainActivity.filesDir.absolutePath, index)) {
                         loadNotes()
