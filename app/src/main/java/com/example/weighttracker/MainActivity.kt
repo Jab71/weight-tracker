@@ -73,14 +73,6 @@ class MainActivity : AppCompatActivity() {
         loadNotes()
     }
 
-    /** Цвет из тематического атрибута (следует системной палитре One UI / dynamic color). */
-    private fun themeColor(attr: Int): Int {
-        val styled = theme.obtainStyledAttributes(intArrayOf(attr))
-        val color = styled.getColor(0, 0)
-        styled.recycle()
-        return color
-    }
-
     private fun showAddDialog() {
         if (isFinishing || isDestroyed || addDialog?.isShowing() == true) return
         val dialogBinding = DialogAddWeightBinding.inflate(layoutInflater)
@@ -122,11 +114,7 @@ class MainActivity : AppCompatActivity() {
             this,
             com.google.android.material.R.style.TextAppearance_Material3_BodyLarge
         )
-        setTextColor(
-            this@MainActivity.themeColor(
-                com.google.android.material.R.attr.colorOnPrimaryContainer
-            )
-        )
+        setTextColor(Color.parseColor("#5C2A26"))
         textSize = 20f
         typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
     }
@@ -139,16 +127,11 @@ class MainActivity : AppCompatActivity() {
         val records = content.lineSequence().filter { it.isNotBlank() }.toList()
         records.forEachIndexed { index, line ->
             val card = MaterialCardView(this).apply {
-                setCardBackgroundColor(
-                    this@MainActivity.themeColor(
-                        com.google.android.material.R.attr.colorPrimaryContainer
-                    )
-                )
+                setCardBackgroundColor(Color.parseColor("#F4B3A8"))
                 cardElevation = 0f
                 useCompatPadding = false
                 strokeWidth = density.toInt()
-                strokeColor =
-                    this@MainActivity.themeColor(com.google.android.material.R.attr.colorOutline)
+                strokeColor = Color.parseColor("#8A5F58")
                 shapeAppearanceModel = ShapeAppearanceModel.builder()
                     .setAllCornerSizes(RelativeCornerSize(0.5f))
                     .build()
@@ -156,7 +139,12 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(padding16, padding16, padding16, padding16)
+                setPadding(
+                    (24 * density).toInt(),
+                    (24 * density).toInt(),
+                    (20 * density).toInt(),
+                    (24 * density).toInt()
+                )
             }
             row.addView(
                 noteTextView(displayLine(line)),
@@ -166,11 +154,7 @@ class MainActivity : AppCompatActivity() {
                 text = "×"
                 contentDescription = this@MainActivity.getString(R.string.delete_note)
                 textSize = 20f
-                setTextColor(
-                    this@MainActivity.themeColor(
-                        com.google.android.material.R.attr.colorOnPrimaryContainer
-                    )
-                )
+                setTextColor(Color.parseColor("#5C2A26"))
                 backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
                 insetTop = 0
                 insetBottom = 0
