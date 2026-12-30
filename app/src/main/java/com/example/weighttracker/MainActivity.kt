@@ -1,5 +1,6 @@
 package com.example.weighttracker
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.LinearLayout
@@ -78,6 +79,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnAddMain.setOnClickListener { showAddDialog() }
+        binding.btnDoom.setOnClickListener {
+            startActivity(Intent(this, DoomActivity::class.java))
+        }
         loadNotes()
     }
 

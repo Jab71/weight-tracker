@@ -5,6 +5,8 @@ use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+mod doom;
+
 fn to_string(env: &mut JNIEnv, value: &JString) -> Option<String> {
     env.get_string(value)
         .ok()

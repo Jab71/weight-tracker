@@ -4,3 +4,5 @@ app/build/
 rust/target/
 *.apk
 local.properties
+# DOOM2.WAD — коммерческие данные id Software, локально только для APK
+app/src/main/assets/doom2.wad

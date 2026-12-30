@@ -29,6 +29,16 @@
                     android:contentDescription="@string/add_note"
                     android:textSize="28sp" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDoom"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:minHeight="56dp"
+                    android:minWidth="88dp"
+                    android:text="@string/doom_button"
+                    android:textSize="20sp" />
+
             </LinearLayout>
 
             <LinearLayout
